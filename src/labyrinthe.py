@@ -74,3 +74,12 @@ class Labyrinthe:
             if self.est_valide(ni, nj):
                 resultat.append((ni, nj))
         return resultat
+
+    def get_rows(self):
+        return self.__nb_ligne
+
+    def get_cols(self):
+        return self.__nb_col
+
+    def get_cell(self, i, j):
+        return self.__grille[i][j]

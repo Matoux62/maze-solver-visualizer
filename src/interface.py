@@ -1,10 +1,19 @@
 import tkinter as tk
 from tkinter import ttk
 from enum import Enum, auto
+from generator import generate_maze
+from labyrinthe import Labyrinthe
 
 class GenerationMethod(Enum):
     RANDOM = auto()
     MANUAL = auto()
+
+CELL_COLORS = {
+    '#': "#2b3445",
+    '.': "#e6e8ef",
+    'S': "#3fa46a",
+    'E': "#d64545",
+}
 
 class DashBoard(ttk.Frame):
     def __init__(self, parent, on_generate):
@@ -81,9 +90,46 @@ class DashBoard(ttk.Frame):
         section.columnconfigure(1, weight=1)
         section.rowconfigure(6, weight=1)
     
-class LabyrintheView:
+class MazeView:
     def __init__(self, parent):
-        self.canvas = tk.Canvas(parent, highlightthickness=0)
+        self.canvas = tk.Canvas(parent)
+        self.__ids = []
+        self.__rows = 0
+        self.__cols = 0
+        self.canvas.bind("<Configure>", lambda event: self.__layout())
+
+    def draw(self, maze):
+        self.canvas.delete("all")
+        self.__rows = maze.get_rows()
+        self.__cols = maze.get_cols()
+        self.__ids = []
+
+        for i in range(self.__rows):
+            row_ids = []
+            for j in range(self.__cols):
+                rect = self.canvas.create_rectangle(
+                    0, 0, 0, 0, fill=CELL_COLORS[maze.get_cell(i, j)], width=0)
+                row_ids.append(rect)
+            self.__ids.append(row_ids)
+
+        self.__layout()
+
+    def __layout(self):
+        if not self.__ids:
+            return
+
+        width = self.canvas.winfo_width()
+        height = self.canvas.winfo_height()
+
+        size = min(width // self.__cols, height // self.__rows)
+        offset_x = (width - size * self.__cols) // 2
+        offset_y = (height - size * self.__rows) // 2
+
+        for i in range(self.__rows):
+            for j in range(self.__cols):
+                x0 = offset_x + j * size
+                y0 = offset_y + i * size
+                self.canvas.coords(self.__ids[i][j], x0, y0, x0 + size, y0 + size)
 
 class App:
 
@@ -93,16 +139,17 @@ class App:
         self.__root.geometry("1200x800")
 
         self.__dashboard = DashBoard(self.__root, self.__generate)
-        self.__view = LabyrintheView(self.__root)
+        self.__view = MazeView(self.__root)
 
         self.__dashboard.pack(side="left", fill="y")
         self.__view.canvas.pack(side="right", fill="both", expand=True)
 
         self.__maze = None
 
-    def __generate(self, row, cols, method):
+    def __generate(self, rows, cols, method):
         if method == GenerationMethod.RANDOM:
-            pass
+            self.__maze = Labyrinthe(generate_maze(rows, cols))
+            self.__view.draw(self.__maze)
         elif method == GenerationMethod.MANUAL:
             pass
 
