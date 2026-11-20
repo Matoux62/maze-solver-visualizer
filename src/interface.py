@@ -7,17 +7,22 @@ class GenerationMethod(Enum):
     MANUAL = auto()
 
 class DashBoard(ttk.Frame):
-    def __init__(self, parent):
+    def __init__(self, parent, on_generate):
         super().__init__(parent, padding=10)
+
+        self.__on_generate = on_generate
 
         self.__rows = tk.IntVar(value=20)
         self.__cols = tk.IntVar(value=20)
-        self.__generation_method = tk.IntVar()
+        self.__generation_method = tk.IntVar(value=GenerationMethod.RANDOM.value)
 
         self.__build_generation()
         self.__build_resolve()
         self.__build_animation()
         self.__build_stats()
+
+    def __generate_clicked(self):
+        self.__on_generate(self.__rows.get(), self.__cols.get(), GenerationMethod(self.__generation_method.get()))
 
     def __build_generation(self):
         section = ttk.LabelFrame(self, text="Generation Section", padding=10)
@@ -31,7 +36,7 @@ class DashBoard(ttk.Frame):
         ttk.Radiobutton(section, text="Random", value=GenerationMethod.RANDOM.value, variable=self.__generation_method).grid(row=2, column=0, sticky="w", pady=(8, 0))
         ttk.Radiobutton(section, text="Manual", value=GenerationMethod.MANUAL.value, variable=self.__generation_method).grid(row=2, column=1, sticky="w", pady=(8, 0))
 
-        ttk.Button(section, text="Generate").grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        ttk.Button(section, text="Generate", command=self.__generate_clicked).grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         
         section.columnconfigure(1, weight=1)
 
@@ -87,11 +92,19 @@ class App:
         self.__root.title("Maze Solver Visualizer")
         self.__root.geometry("1200x800")
 
-        self.__dashboard = DashBoard(self.__root)
+        self.__dashboard = DashBoard(self.__root, self.__generate)
         self.__view = LabyrintheView(self.__root)
 
         self.__dashboard.pack(side="left", fill="y")
         self.__view.canvas.pack(side="right", fill="both", expand=True)
+
+        self.__maze = None
+
+    def __generate(self, row, cols, method):
+        if method == GenerationMethod.RANDOM:
+            pass
+        elif method == GenerationMethod.MANUAL:
+            pass
 
     def start(self):
         self.__root.mainloop()
