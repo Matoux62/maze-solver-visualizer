@@ -9,17 +9,16 @@ class Solver:
         self.__current_pile = Pile()
         self.__current_file = File()
         self.__visited = []
-        
         self.__result = None
 
     def get_result(self):
         return self.__result
 
     def reset(self):
-        self.__current_pile = None
-        self.__current_file = None
-        self.__result = None
+        self.__current_pile = Pile()
+        self.__current_file = File()
         self.__visited = []
+        self.__result = None
 
     def dfs(self):
 
@@ -42,12 +41,10 @@ class Solver:
             if not flag:
                 self.__current_pile.depiler()
 
-        return True
+        self.__result = self.__current_pile.format_tab()
 
     def bfs(self):
-
-        return True
+        pass
 
     def a(self):
-
-        return True
+        pass

@@ -3,6 +3,7 @@ from tkinter import ttk
 from enum import Enum, auto
 from generator import generate_maze
 from labyrinthe import Labyrinthe
+from solver import Solver
 
 class GenerationMethod(Enum):
     RANDOM = auto()
@@ -37,6 +38,16 @@ class DashBoard(ttk.Frame):
         self.__build_animation()
         self.__build_stats()
 
+    def hide_resolve_method(self, hide):
+        if hide:
+            self.__button_resolve_dfs.state(["disabled"])
+            self.__button_resolve_bfs.state(["disabled"])
+            self.__button_resolve_a_star.state(["disabled"])
+        else:
+            self.__button_resolve_dfs.state(["!disabled"])
+            self.__button_resolve_bfs.state(["!disabled"])
+            self.__button_resolve_a_star.state(["!disabled"])
+
     def __generate_clicked(self):
         self.__on_generate(self.__rows.get(), self.__cols.get(), GenerationMethod(self.__generation_method.get()))
 
@@ -60,10 +71,13 @@ class DashBoard(ttk.Frame):
         section = ttk.LabelFrame(self, text="Resolve Section", padding=10)
         section.pack(fill="x", pady=(0, 10))
 
-        ttk.Button(section, text="Resolve with DFS", command=lambda: self.__on_resolve(ResolveMethod.DFS))                            .pack(fill="x")
-        ttk.Button(section, text="Resolve with BFS", command=lambda: self.__on_resolve(ResolveMethod.BFS))                            .pack(fill="x", pady=5)
-        ttk.Button(section, text="Resolve with A*", command=lambda: self.__on_resolve(ResolveMethod.C_STAR))                             .pack(fill="x")
-        ttk.Button(section, text="Clear", command=self.__on_clear)                                       .pack(fill="x", pady=(5, 0))
+        self.__button_resolve_dfs = ttk.Button(section, text="Resolve with DFS", command=lambda: self.__on_resolve(ResolveMethod.DFS))
+        self.__button_resolve_dfs.pack(fill="x")
+        self.__button_resolve_bfs = ttk.Button(section, text="Resolve with BFS", command=lambda: self.__on_resolve(ResolveMethod.BFS))
+        self.__button_resolve_bfs.pack(fill="x", pady=5)
+        self.__button_resolve_a_star = ttk.Button(section, text="Resolve with A*", command=lambda: self.__on_resolve(ResolveMethod.C_STAR))
+        self.__button_resolve_a_star.pack(fill="x")
+        ttk.Button(section, text="Clear", command=self.__on_clear).pack(fill="x", pady=(5, 0))
 
     def __build_animation(self):
         section = ttk.LabelFrame(self, text="Animation Section", padding=10)
@@ -151,25 +165,31 @@ class App:
         self.__dashboard.pack(side="left", fill="y")
         self.__view.canvas.pack(side="right", fill="both", expand=True)
 
+        self.__solver = None
         self.__maze = None
 
     def __generate(self, rows, cols, method):
         if method == GenerationMethod.RANDOM:
+            if self.__solver:
+                self.__clear()
             self.__maze = Labyrinthe(generate_maze(rows, cols))
+            self.__solver = Solver(self.__maze)
             self.__view.draw(self.__maze)
         elif method == GenerationMethod.MANUAL:
             pass
 
     def __resolve(self, method):
         if method == ResolveMethod.DFS:
-            self.__maze.solver.dfs()
+            self.__solver.dfs()
         elif method == ResolveMethod.BFS:
-            pass
+            self.__solver.bfs()
         elif method == ResolveMethod.C_STAR:
-            pass
+            self.__solver.a()
+        self.__dashboard.hide_resolve_method(True)
 
     def __clear(self):
-        print("clear")
+        self.__solver.reset()
+        self.__dashboard.hide_resolve_method(False)
 
     def start(self):
         self.__root.mainloop()
