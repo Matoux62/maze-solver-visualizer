@@ -8,6 +8,11 @@ class GenerationMethod(Enum):
     RANDOM = auto()
     MANUAL = auto()
 
+class ResolveMethod(Enum):
+    DFS = auto()
+    BFS = auto()
+    C_STAR = auto()
+
 CELL_COLORS = {
     '#': "#2b3445",
     '.': "#e6e8ef",
@@ -16,10 +21,12 @@ CELL_COLORS = {
 }
 
 class DashBoard(ttk.Frame):
-    def __init__(self, parent, on_generate):
+    def __init__(self, parent, on_generate, on_resolve, on_clear):
         super().__init__(parent, padding=10)
 
         self.__on_generate = on_generate
+        self.__on_resolve = on_resolve
+        self.__on_clear = on_clear
 
         self.__rows = tk.IntVar(value=20)
         self.__cols = tk.IntVar(value=20)
@@ -53,10 +60,10 @@ class DashBoard(ttk.Frame):
         section = ttk.LabelFrame(self, text="Resolve Section", padding=10)
         section.pack(fill="x", pady=(0, 10))
 
-        ttk.Button(section, text="Resolve with DFS").pack(fill="x")
-        ttk.Button(section, text="Resolve with BFS").pack(fill="x", pady=5)
-        ttk.Button(section, text="Resolve with A*").pack(fill="x")
-        ttk.Button(section, text="Clear").pack(fill="x", pady=(5, 0))
+        ttk.Button(section, text="Resolve with DFS", command=lambda: self.__on_resolve(ResolveMethod.DFS))                            .pack(fill="x")
+        ttk.Button(section, text="Resolve with BFS", command=lambda: self.__on_resolve(ResolveMethod.BFS))                            .pack(fill="x", pady=5)
+        ttk.Button(section, text="Resolve with A*", command=lambda: self.__on_resolve(ResolveMethod.C_STAR))                             .pack(fill="x")
+        ttk.Button(section, text="Clear", command=self.__on_clear)                                       .pack(fill="x", pady=(5, 0))
 
     def __build_animation(self):
         section = ttk.LabelFrame(self, text="Animation Section", padding=10)
@@ -138,7 +145,7 @@ class App:
         self.__root.title("Maze Solver Visualizer")
         self.__root.geometry("1200x800")
 
-        self.__dashboard = DashBoard(self.__root, self.__generate)
+        self.__dashboard = DashBoard(self.__root, self.__generate, self.__resolve, self.__clear)
         self.__view = MazeView(self.__root)
 
         self.__dashboard.pack(side="left", fill="y")
@@ -152,6 +159,17 @@ class App:
             self.__view.draw(self.__maze)
         elif method == GenerationMethod.MANUAL:
             pass
+
+    def __resolve(self, method):
+        if method == ResolveMethod.DFS:
+            self.__maze.solver.dfs()
+        elif method == ResolveMethod.BFS:
+            pass
+        elif method == ResolveMethod.C_STAR:
+            pass
+
+    def __clear(self):
+        print("clear")
 
     def start(self):
         self.__root.mainloop()
