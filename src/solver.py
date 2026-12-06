@@ -9,8 +9,12 @@ class Solver:
 
         self.__current_pile = Pile()
         self.__current_file = File()
+        self.__animation_help = []
         self.__visited = []
         self.__result = None
+
+    def get_animation_help(self):
+        return self.__animation_help
 
     def get_result(self):
         return self.__result
@@ -19,6 +23,7 @@ class Solver:
         self.__current_pile = Pile()
         self.__current_file = File()
         self.__visited = []
+        self.__animation_help = []
         self.__result = None
 
     def dfs(self, stats):
@@ -39,16 +44,20 @@ class Solver:
             for voisin in self.__labyrinthe.voisins(case[0], case[1]):
                 if voisin not in self.__visited:
                     self.__current_pile.empiler(voisin)
+                    self.__animation_help.append(("push", voisin))
                     flag = True
                     break
             if not flag:
-                self.__current_pile.depiler()
+                case = self.__current_pile.depiler()
+                self.__animation_help.append(("pop", case))
 
         self.__result = self.__current_pile.format_tab()
 
         stats["time"] = time.perf_counter() - start_time
         stats["length"] = self.__current_pile.length
         stats["explored"] = explored
+
+        print(self.__animation_help)
 
     def bfs(self, stats):
         pass

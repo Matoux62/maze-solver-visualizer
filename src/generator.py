@@ -29,7 +29,6 @@ def generate_maze(rows, cols):
 
         if possible_next:
             next = random.choice(possible_next)
-            print(str(next) + " - " + str(current))
             grid[(next[0] + current[0])//2][(next[1] + current[1])//2] = '.'
             grid[next[0]][next[1]] = '.'
             pile.empiler(next)

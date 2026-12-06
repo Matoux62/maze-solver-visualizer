@@ -19,6 +19,8 @@ CELL_COLORS = {
     '.': "#e6e8ef",
     'S': "#3fa46a",
     'E': "#d64545",
+    'push': "#8fb3e0",
+    'pop': "#9aa3b5",
 }
 
 class DashBoard(ttk.Frame):
@@ -157,6 +159,13 @@ class MazeView:
 
         self.__layout()
 
+    def play_step(self, step):
+        action, cell = step
+        if action == "push":
+            self.canvas.itemconfig(self.__ids[cell[0]][cell[1]], fill=CELL_COLORS["push"])
+        else:
+            self.canvas.itemconfig(self.__ids[cell[0]][cell[1]], fill=CELL_COLORS["pop"])
+
     def __layout(self):
         if not self.__ids:
             return
@@ -231,6 +240,10 @@ class App:
 
         self.__resolved_with = method
         self.__refresh_dashboard()
+
+        step = self.__solver.get_animation_help()
+        for i in range(len(step)):
+            self.__view.play_step(step[i])
     
     def __clear(self):
         if self.__maze is None:
