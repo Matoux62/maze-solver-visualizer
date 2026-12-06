@@ -1,15 +1,18 @@
 class Pile:
     def __init__(self):
         self.__elements = []
+        self.length = len(self.__elements)
 
     def est_vide(self):
         return len(self.__elements) == 0
 
     def empiler(self, x):
         self.__elements.append(x)
+        self.length = len(self.__elements)
 
     def depiler(self):
         return self.__elements.pop()
+        self.length = len(self.__elements)
 
     def sommet(self):
         return self.__elements[-1]

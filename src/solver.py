@@ -1,5 +1,6 @@
 from enum import Enum, auto
 from structures import *
+import time
 
 class Solver:
 
@@ -20,13 +21,15 @@ class Solver:
         self.__visited = []
         self.__result = None
 
-    def dfs(self):
-
+    def dfs(self, stats):
+        start_time = time.perf_counter()
+        explored = 0
         entree = self.__labyrinthe.trouve_entree()
         sortie = self.__labyrinthe.trouve_sortie()
         self.__current_pile.empiler(entree)
 
         while not self.__current_pile.est_vide():
+            explored += 1
             flag = False
             case = self.__current_pile.sommet()
             self.__visited.append(case)
@@ -43,8 +46,12 @@ class Solver:
 
         self.__result = self.__current_pile.format_tab()
 
-    def bfs(self):
+        stats["time"] = time.perf_counter() - start_time
+        stats["length"] = self.__current_pile.length
+        stats["explored"] = explored
+
+    def bfs(self, stats):
         pass
 
-    def a(self):
+    def a(self, stats):
         pass

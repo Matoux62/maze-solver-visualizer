@@ -34,6 +34,7 @@ class DashBoard(ttk.Frame):
         self.__generation_method = tk.IntVar(value=GenerationMethod.RANDOM.value)
         self.__animate = tk.BooleanVar(value=True)
         self.__delay = tk.IntVar(value=50)
+        self.__stats = {"algo": "—", "status": "—","explored": "—","length": "—","time": "—"}
 
         self.__resolve_buttons = []
         self.__has_maze = False
@@ -42,6 +43,15 @@ class DashBoard(ttk.Frame):
         self.__build_resolve()
         self.__build_animation()
         self.__build_stats()
+
+    def update_stats(self, stat_name, value):
+        if not self.__stats[stat_name]:
+            return
+        self.__stats[stat_name].set(value)
+
+    def reset_stats(self):
+        for var in self.__stats.values():
+            var.set("—")
 
     def update_state(self, has_maze, resolved):
         self.__has_maze = has_maze
@@ -111,7 +121,6 @@ class DashBoard(ttk.Frame):
         section = ttk.LabelFrame(self, text="Stats Section", padding=10)
         section.pack(fill="both", expand=True)
 
-        self.__stats = {}
         for i, (key, label) in enumerate([("algo", "Algorithm"),("status", "Status"),("explored", "Explored cells"),("length", "Path length"),("time", "Time"),]):
             self.__stats[key] = tk.StringVar(value="—")
             ttk.Label(section, text=label).grid(row=i, column=0, sticky="w", pady=1)
@@ -190,6 +199,7 @@ class App:
         self.__dashboard.update_state(has_maze, resolved)
 
     def __generate(self, rows, cols, method):
+        self.__clear()
         if method == GenerationMethod.RANDOM:
             self.__maze = Labyrinthe(generate_maze(rows, cols))
             self.__solver = Solver(self.__maze)
@@ -200,15 +210,24 @@ class App:
         self.__refresh_dashboard()
 
     def __resolve(self, method):
+        
         if self.__maze is None or self.__resolved_with is not None:
             return
-
+        result_from_solver = {}
         if method == ResolveMethod.DFS:
-            self.__solver.dfs()
+            self.__dashboard.update_stats("algo","DFS")
+            self.__dashboard.update_stats("status","Running")
+            self.__solver.dfs(result_from_solver)
+            
         elif method == ResolveMethod.BFS:
-            self.__solver.bfs()
+            self.__solver.bfs(result_from_solver)
         elif method == ResolveMethod.A_STAR:
-            self.__solver.a()
+            self.__solver.a(result_from_solver)
+            
+        self.__dashboard.update_stats("status","Completed")
+        self.__dashboard.update_stats("time",result_from_solver["time"])
+        self.__dashboard.update_stats("length",result_from_solver["length"])
+        self.__dashboard.update_stats("explored",result_from_solver["explored"])
 
         self.__resolved_with = method
         self.__refresh_dashboard()
@@ -216,7 +235,8 @@ class App:
     def __clear(self):
         if self.__maze is None:
             return
-    
+
+        self.__dashboard.reset_stats()
         self.__solver = Solver(self.__maze)
         self.__resolved_with = None
         self.__view.draw(self.__maze)
