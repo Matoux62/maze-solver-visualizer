@@ -1,9 +1,41 @@
+import random
+from structures import Pile
+
+def get_possible_next(grid, coord):
+    rows, cols = len(grid), len(grid[0])
+    next = []
+    for direction in [(-2, 0), (2, 0), (0, -2), (0, 2)]:
+        destination = (coord[0]+direction[0], coord[1]+direction[1])
+        if 1 <= destination[0] <= (rows-2) and 1 <= destination[1] <= (cols-2) and grid[destination[0]][destination[1]] == '#':
+            next.append(destination)
+    return next
+
+
 def generate_maze(rows, cols):
-    grid = [['.' for _ in range(cols)] for _ in range(rows)]
-    for i in range(rows):
-        grid[i][0] = grid[i][cols - 1] = '#'
-    for j in range(cols):
-        grid[0][j] = grid[rows - 1][j] = '#'
+    if rows % 2 == 0:
+        rows += 1
+    if cols % 2 == 0:
+        cols += 1
+
+    grid = [['#' for _ in range(cols)] for _ in range(rows)]
+    grid[1][1] = '.'
+
+    pile = Pile()
+    pile.empiler((1, 1))
+
+    while not pile.est_vide():
+        current = pile.sommet()
+        possible_next = get_possible_next(grid, current)
+
+        if possible_next:
+            next = random.choice(possible_next)
+            print(str(next) + " - " + str(current))
+            grid[(next[0] + current[0])//2][(next[1] + current[1])//2] = '.'
+            grid[next[0]][next[1]] = '.'
+            pile.empiler(next)
+        else:
+            pile.depiler()
+
     grid[1][1] = 'S'
     grid[rows - 2][cols - 2] = 'E'
     return grid

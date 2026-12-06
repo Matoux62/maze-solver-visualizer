@@ -12,7 +12,7 @@ class GenerationMethod(Enum):
 class ResolveMethod(Enum):
     DFS = auto()
     BFS = auto()
-    C_STAR = auto()
+    A_STAR = auto()
 
 CELL_COLORS = {
     '#': "#2b3445",
@@ -32,21 +32,32 @@ class DashBoard(ttk.Frame):
         self.__rows = tk.IntVar(value=20)
         self.__cols = tk.IntVar(value=20)
         self.__generation_method = tk.IntVar(value=GenerationMethod.RANDOM.value)
+        self.__animate = tk.BooleanVar(value=True)
+        self.__delay = tk.IntVar(value=50)
+
+        self.__resolve_buttons = []
+        self.__has_maze = False
 
         self.__build_generation()
         self.__build_resolve()
         self.__build_animation()
         self.__build_stats()
 
-    def hide_resolve_method(self, hide):
-        if hide:
-            self.__button_resolve_dfs.state(["disabled"])
-            self.__button_resolve_bfs.state(["disabled"])
-            self.__button_resolve_a_star.state(["disabled"])
-        else:
-            self.__button_resolve_dfs.state(["!disabled"])
-            self.__button_resolve_bfs.state(["!disabled"])
-            self.__button_resolve_a_star.state(["!disabled"])
+    def update_state(self, has_maze, resolved):
+        self.__has_maze = has_maze
+
+        for button in self.__resolve_buttons:
+            self.__set_enabled(button, has_maze and not resolved)
+        self.__set_enabled(self.__clear_button, has_maze and resolved)
+
+        self.__set_enabled(self.__animate_check, has_maze)
+        self.__update_delay_state()
+
+    def __set_enabled(self, widget, enabled):
+        widget.state(["!disabled"] if enabled else ["disabled"])
+
+    def __update_delay_state(self):
+        self.__set_enabled(self.__delay_scale, self.__has_maze and self.__animate.get())
 
     def __generate_clicked(self):
         self.__on_generate(self.__rows.get(), self.__cols.get(), GenerationMethod(self.__generation_method.get()))
@@ -68,28 +79,30 @@ class DashBoard(ttk.Frame):
         section.columnconfigure(1, weight=1)
 
     def __build_resolve(self):
-        section = ttk.LabelFrame(self, text="Resolve Section", padding=10)
-        section.pack(fill="x", pady=(0, 10))
-
-        self.__button_resolve_dfs = ttk.Button(section, text="Resolve with DFS", command=lambda: self.__on_resolve(ResolveMethod.DFS))
-        self.__button_resolve_dfs.pack(fill="x")
-        self.__button_resolve_bfs = ttk.Button(section, text="Resolve with BFS", command=lambda: self.__on_resolve(ResolveMethod.BFS))
-        self.__button_resolve_bfs.pack(fill="x", pady=5)
-        self.__button_resolve_a_star = ttk.Button(section, text="Resolve with A*", command=lambda: self.__on_resolve(ResolveMethod.C_STAR))
-        self.__button_resolve_a_star.pack(fill="x")
-        ttk.Button(section, text="Clear", command=self.__on_clear).pack(fill="x", pady=(5, 0))
+            section = ttk.LabelFrame(self, text="Resolve Section", padding=10)
+            section.pack(fill="x", pady=(0, 10))
+    
+            for method, label in [(ResolveMethod.DFS, "Resolve with DFS"),
+                                  (ResolveMethod.BFS, "Resolve with BFS"),
+                                  (ResolveMethod.A_STAR, "Resolve with A*")]:
+                button = ttk.Button(section, text=label, command=lambda m=method: self.__on_resolve(m))
+                button.pack(fill="x", pady=(0, 5))
+                self.__resolve_buttons.append(button)
+    
+            self.__clear_button = ttk.Button(section, text="Clear", command=self.__on_clear)
+            self.__clear_button.pack(fill="x")
 
     def __build_animation(self):
         section = ttk.LabelFrame(self, text="Animation Section", padding=10)
         section.pack(fill="x", pady=(0, 10))
 
-        self.__animate = tk.BooleanVar(value=True)
-        ttk.Checkbutton(section, text="Animate resolution", variable=self.__animate)    .pack(anchor="w")
+        self.__animate_check = ttk.Checkbutton(section, text="Animate resolution", variable=self.__animate, command=self.__update_delay_state)
+        self.__animate_check.pack(anchor="w")
 
-        self.__delay = tk.IntVar(value=50)
         self.__delay_text = ttk.Label(section, text="Delay: 50 ms")
         self.__delay_text.pack(anchor="w", pady=(8, 0))
-        ttk.Scale(section, from_=1, to=500, variable=self.__delay, command=self.__update_delay_text).pack(fill="x")
+        self.__delay_scale = ttk.Scale(section, from_=1, to=500, variable=self.__delay, command=self.__update_delay_text)
+        self.__delay_scale.pack(fill="x")
 
     def __update_delay_text(self, value):
         self.__delay_text.config(text=f"Delay: {float(value):.0f} ms")
@@ -159,37 +172,55 @@ class App:
         self.__root.title("Maze Solver Visualizer")
         self.__root.geometry("1200x800")
 
+        self.__maze = None
+        self.__solver = None
+        self.__resolved_with = None
+
         self.__dashboard = DashBoard(self.__root, self.__generate, self.__resolve, self.__clear)
         self.__view = MazeView(self.__root)
 
         self.__dashboard.pack(side="left", fill="y")
         self.__view.canvas.pack(side="right", fill="both", expand=True)
 
-        self.__solver = None
-        self.__maze = None
+        self.__refresh_dashboard()
+
+    def __refresh_dashboard(self):
+        has_maze = self.__maze is not None
+        resolved = self.__resolved_with is not None
+        self.__dashboard.update_state(has_maze, resolved)
 
     def __generate(self, rows, cols, method):
         if method == GenerationMethod.RANDOM:
-            if self.__solver:
-                self.__clear()
             self.__maze = Labyrinthe(generate_maze(rows, cols))
             self.__solver = Solver(self.__maze)
+            self.__resolved_with = None
             self.__view.draw(self.__maze)
         elif method == GenerationMethod.MANUAL:
             pass
+        self.__refresh_dashboard()
 
     def __resolve(self, method):
+        if self.__maze is None or self.__resolved_with is not None:
+            return
+
         if method == ResolveMethod.DFS:
             self.__solver.dfs()
         elif method == ResolveMethod.BFS:
             self.__solver.bfs()
-        elif method == ResolveMethod.C_STAR:
+        elif method == ResolveMethod.A_STAR:
             self.__solver.a()
-        self.__dashboard.hide_resolve_method(True)
 
+        self.__resolved_with = method
+        self.__refresh_dashboard()
+    
     def __clear(self):
-        self.__solver.reset()
-        self.__dashboard.hide_resolve_method(False)
+        if self.__maze is None:
+            return
+    
+        self.__solver = Solver(self.__maze)
+        self.__resolved_with = None
+        self.__view.draw(self.__maze)
+        self.__refresh_dashboard()
 
     def start(self):
         self.__root.mainloop()
