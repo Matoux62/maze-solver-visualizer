@@ -39,6 +39,7 @@ class Solver:
             case = self.__current_pile.sommet()
             self.__visited.append(case)
             if case == sortie:
+                self.__animation_help.pop()
                 self.__result = self.__current_pile.format_tab()
                 break
             for voisin in self.__labyrinthe.voisins(case[0], case[1]):

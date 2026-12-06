@@ -46,6 +46,12 @@ class DashBoard(ttk.Frame):
         self.__build_animation()
         self.__build_stats()
 
+    def is_animate(self):
+        return self.__animate.get()
+
+    def get_delay(self):
+        return self.__delay.get()
+
     def update_stats(self, stat_name, value):
         if not self.__stats[stat_name]:
             return
@@ -226,6 +232,7 @@ class App:
         if method == ResolveMethod.DFS:
             self.__dashboard.update_stats("algo","DFS")
             self.__dashboard.update_stats("status","Running")
+            self.__root.update_idletasks()
             self.__solver.dfs(result_from_solver)
             
         elif method == ResolveMethod.BFS:
@@ -242,9 +249,20 @@ class App:
         self.__refresh_dashboard()
 
         step = self.__solver.get_animation_help()
-        for i in range(len(step)):
-            self.__view.play_step(step[i])
-    
+        self.__animation_tick(step)
+
+    def __animation_tick(self, step, index=0):
+        if index == len(step):
+            return
+
+        if not self.__dashboard.is_animate():
+            for s in step[index:]:
+                self.__view.play_step(s)
+            return
+
+        self.__view.play_step(step[index])
+        self.__root.after(self.__dashboard.get_delay(), self.__animation_tick, step, index + 1)
+
     def __clear(self):
         if self.__maze is None:
             return
