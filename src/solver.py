@@ -11,7 +11,7 @@ class Solver:
         self.__current_file = File()
         self.__animation_help = []
         self.__visited = []
-        self.__result = None
+        self.__result = []
 
     def get_animation_help(self):
         return self.__animation_help
@@ -24,7 +24,7 @@ class Solver:
         self.__current_file = File()
         self.__visited = []
         self.__animation_help = []
-        self.__result = None
+        self.__result = []
 
     def dfs(self, stats):
         start_time = time.perf_counter()
@@ -55,13 +55,49 @@ class Solver:
         self.__result = self.__current_pile.format_tab()
 
         stats["time"] = time.perf_counter() - start_time
-        stats["length"] = self.__current_pile.length
+        stats["length"] = len(self.__result)
         stats["explored"] = explored
 
-        print(self.__animation_help)
-
     def bfs(self, stats):
-        pass
+        start_time = time.perf_counter()
+        explored = 0
+        entree = self.__labyrinthe.trouve_entree()
+        sortie = self.__labyrinthe.trouve_sortie()
+
+        visites = [entree]
+        predecesseurs = {entree: None}
+        trouve = False
+
+        self.__current_file.enfiler(entree)
+        self.__animation_help.append(("push", entree))
+
+        while not self.__current_file.est_vide():
+            case = self.__current_file.defiler()
+            explored += 1
+
+            if case == sortie:
+                trouve = True
+                break
+
+            for voisin in self.__labyrinthe.voisins(case[0], case[1]):
+                if voisin not in visites:
+                    visites.append(voisin)
+                    predecesseurs[voisin] = case
+                    self.__current_file.enfiler(voisin)
+                    self.__animation_help.append(("push", voisin))
+
+        if trouve:
+            case = sortie
+            while case is not None:
+                self.__result.append(case)
+                case = predecesseurs[case]
+            self.__result.reverse()
+
+        self.__visited = visites
+
+        stats["time"] = time.perf_counter() - start_time
+        stats["length"] = len(self.__result)
+        stats["explored"] = explored
 
     def a(self, stats):
         pass
