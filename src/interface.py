@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from enum import Enum, auto
 from generator import generate_maze
 from labyrinthe import Labyrinthe
@@ -245,7 +245,8 @@ class App:
         elif method == ResolveMethod.A_STAR:
             self.__solver.a(result_from_solver)
             
-        self.__dashboard.update_stats("status","Completed")
+        found = result_from_solver["found"]
+        self.__dashboard.update_stats("status", "Path found" if found else "No solution")
         self.__dashboard.update_stats("time",result_from_solver["time"])
         self.__dashboard.update_stats("length",result_from_solver["length"])
         self.__dashboard.update_stats("explored",result_from_solver["explored"])
@@ -258,17 +259,25 @@ class App:
 
     def __animation_tick(self, step, index=0):
         if index == len(step):
-            self.__view.draw_path(self.__solver.get_result())
+            self.__end_of_resolution()
             return
 
         if not self.__dashboard.is_animate():
             for s in step[index:]:
                 self.__view.play_step(s)
-            self.__view.draw_path(self.__solver.get_result())
+            self.__end_of_resolution()
             return
 
         self.__view.play_step(step[index])
         self.__root.after(self.__dashboard.get_delay(), self.__animation_tick, step, index + 1)
+
+    def __end_of_resolution(self):
+        # Fin de la resolution : chemin final s'il existe, message clair sinon
+        path = self.__solver.get_result()
+        if path:
+            self.__view.draw_path(path)
+        else:
+            messagebox.showwarning("No solution", "The exit cannot be reached from the entrance: no path exists.")
 
     def __clear(self):
         if self.__maze is None:
