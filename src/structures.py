@@ -1,25 +1,33 @@
 class Pile:
+    """Pile LIFO implementee par une liste Python.
+
+    Le sommet est la fin de la liste : append et pop en fin de liste
+    sont en O(1), donc empiler et depiler aussi.
+    """
+
     def __init__(self):
         self.__elements = []
-        self.length = len(self.__elements)
 
     def est_vide(self):
         return len(self.__elements) == 0
 
     def empiler(self, x):
         self.__elements.append(x)
-        self.length = len(self.__elements)
 
     def depiler(self):
-        x = self.__elements.pop()
-        self.length = len(self.__elements)
-        return x
+        if self.est_vide():
+            raise IndexError("depiler sur une pile vide")
+        return self.__elements.pop()
 
     def sommet(self):
+        if self.est_vide():
+            raise IndexError("sommet d'une pile vide")
         return self.__elements[-1]
 
     def format_tab(self):
+        """Copie du contenu, de la base vers le sommet."""
         return list(self.__elements)
+
 
 class Maillon:
     """Element d'une liste chainee : une valeur et le maillon suivant."""
