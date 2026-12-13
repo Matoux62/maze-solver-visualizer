@@ -21,6 +21,7 @@ CELL_COLORS = {
     'E': "#d64545",
     'push': "#8fb3e0",
     'pop': "#9aa3b5",
+    'path': "#f2b134",
 }
 
 class DashBoard(ttk.Frame):
@@ -172,6 +173,10 @@ class MazeView:
         else:
             self.canvas.itemconfig(self.__ids[cell[0]][cell[1]], fill=CELL_COLORS["pop"])
 
+    def draw_path(self, path):
+        for i, j in path[1:-1]:
+            self.canvas.itemconfig(self.__ids[i][j], fill=CELL_COLORS["path"])
+
     def __layout(self):
         if not self.__ids:
             return
@@ -253,11 +258,13 @@ class App:
 
     def __animation_tick(self, step, index=0):
         if index == len(step):
+            self.__view.draw_path(self.__solver.get_result())
             return
 
         if not self.__dashboard.is_animate():
             for s in step[index:]:
                 self.__view.play_step(s)
+            self.__view.draw_path(self.__solver.get_result())
             return
 
         self.__view.play_step(step[index])
