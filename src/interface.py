@@ -213,6 +213,7 @@ class App:
         self.__maze = None
         self.__solver = None
         self.__resolved_with = None
+        self.__animation_job = None
 
         self.__dashboard = DashBoard(self.__root, self.__generate, self.__load_unsolvable, self.__resolve, self.__clear_clicked)
         self.__view = MazeView(self.__root)
@@ -286,6 +287,7 @@ class App:
         self.__animation_tick(step)
 
     def __animation_tick(self, step, index=0):
+        self.__animation_job = None
         if index == len(step):
             self.__end_of_resolution()
             return
@@ -297,7 +299,7 @@ class App:
             return
 
         self.__view.play_step(step[index])
-        self.__root.after(self.__dashboard.get_delay(), self.__animation_tick, step, index + 1)
+        self.__animation_job = self.__root.after(self.__dashboard.get_delay(), self.__animation_tick, step, index + 1)
 
     def __end_of_resolution(self):
         path = self.__solver.get_result()
@@ -310,7 +312,13 @@ class App:
         self.__clear()
         self.__dashboard.log("Path cleared")
 
+    def __stop_animation(self):
+        if self.__animation_job is not None:
+            self.__root.after_cancel(self.__animation_job)
+            self.__animation_job = None
+
     def __clear(self):
+        self.__stop_animation()
         if self.__maze is None:
             return
 

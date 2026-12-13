@@ -58,5 +58,4 @@ LABYRINTHE_SANS_SOLUTION = [
 
 
 def maze_without_solution():
-    # Nouvelle copie a chaque appel, au format liste de listes
     return [list(ligne) for ligne in LABYRINTHE_SANS_SOLUTION]
