@@ -1,3 +1,4 @@
+import time
 import tkinter as tk
 from tkinter import ttk, messagebox
 from enum import Enum, auto
@@ -57,6 +58,12 @@ class DashBoard(ttk.Frame):
         if not self.__stats[stat_name]:
             return
         self.__stats[stat_name].set(value)
+
+    def log(self, message):
+        self.__log.configure(state="normal")
+        self.__log.insert("end", f"[{time.strftime('%H:%M:%S')}] {message}\n")
+        self.__log.see("end")
+        self.__log.configure(state="disabled")
 
     def reset_stats(self):
         for var in self.__stats.values():
@@ -205,7 +212,7 @@ class App:
         self.__solver = None
         self.__resolved_with = None
 
-        self.__dashboard = DashBoard(self.__root, self.__generate, self.__resolve, self.__clear)
+        self.__dashboard = DashBoard(self.__root, self.__generate, self.__resolve, self.__clear_clicked)
         self.__view = MazeView(self.__root)
 
         self.__dashboard.pack(side="left", fill="y")
@@ -225,6 +232,7 @@ class App:
             self.__solver = Solver(self.__maze)
             self.__resolved_with = None
             self.__view.draw(self.__maze)
+            self.__dashboard.log(f"Maze generated ({self.__maze.get_rows()}x{self.__maze.get_cols()})")
         elif method == GenerationMethod.MANUAL:
             pass
         self.__refresh_dashboard()
@@ -241,6 +249,7 @@ class App:
 
         self.__dashboard.update_stats("algo", name)
         self.__dashboard.update_stats("status", "Running")
+        self.__dashboard.log(f"Solving with {name}...")
         self.__root.update_idletasks()
 
         result_from_solver = {}
@@ -251,6 +260,13 @@ class App:
         self.__dashboard.update_stats("time", f"{result_from_solver['time'] * 1000:.3f} ms")
         self.__dashboard.update_stats("length", f"{result_from_solver['length']} cells" if found else "—")
         self.__dashboard.update_stats("explored", f"{result_from_solver['explored']} cells")
+
+        if found:
+            self.__dashboard.log(f"{name}: path of {result_from_solver['length']} cells, "
+                                 f"{result_from_solver['explored']} cells explored, "
+                                 f"{result_from_solver['time'] * 1000:.3f} ms")
+        else:
+            self.__dashboard.log(f"{name}: no solution ({result_from_solver['explored']} cells explored)")
 
         self.__resolved_with = method
         self.__refresh_dashboard()
@@ -273,12 +289,15 @@ class App:
         self.__root.after(self.__dashboard.get_delay(), self.__animation_tick, step, index + 1)
 
     def __end_of_resolution(self):
-        # Fin de la resolution : chemin final s'il existe, message clair sinon
         path = self.__solver.get_result()
         if path:
             self.__view.draw_path(path)
         else:
             messagebox.showwarning("No solution", "The exit cannot be reached from the entrance: no path exists.")
+
+    def __clear_clicked(self):
+        self.__clear()
+        self.__dashboard.log("Path cleared")
 
     def __clear(self):
         if self.__maze is None:
