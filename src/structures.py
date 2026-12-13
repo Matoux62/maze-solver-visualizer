@@ -11,8 +11,9 @@ class Pile:
         self.length = len(self.__elements)
 
     def depiler(self):
-        return self.__elements.pop()
+        x = self.__elements.pop()
         self.length = len(self.__elements)
+        return x
 
     def sommet(self):
         return self.__elements[-1]
