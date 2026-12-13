@@ -330,5 +330,3 @@ class App:
 
     def start(self):
         self.__root.mainloop()
-
-App(tk.Tk()).start()
