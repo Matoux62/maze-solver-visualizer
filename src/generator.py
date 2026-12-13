@@ -38,3 +38,25 @@ def generate_maze(rows, cols):
     grid[1][1] = 'S'
     grid[rows - 2][cols - 2] = 'E'
     return grid
+
+# Labyrinthe predefini sans solution : la sortie E est entouree de murs.
+# Sert a montrer le cas "aucune solution" (le generateur produit toujours
+# des labyrinthes resolubles).
+LABYRINTHE_SANS_SOLUTION = [
+    "###########",
+    "#S..#.....#",
+    "###.#.###.#",
+    "#...#...#.#",
+    "#.#####.#.#",
+    "#.....#.#.#",
+    "#####.#.###",
+    "#.....#.#E#",
+    "#.#####.###",
+    "#.......#.#",
+    "###########",
+]
+
+
+def maze_without_solution():
+    # Nouvelle copie a chaque appel, au format liste de listes
+    return [list(ligne) for ligne in LABYRINTHE_SANS_SOLUTION]

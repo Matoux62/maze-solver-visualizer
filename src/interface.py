@@ -2,7 +2,7 @@ import time
 import tkinter as tk
 from tkinter import ttk, messagebox
 from enum import Enum, auto
-from generator import generate_maze
+from generator import generate_maze, maze_without_solution
 from labyrinthe import Labyrinthe
 from solver import Solver
 
@@ -26,10 +26,11 @@ CELL_COLORS = {
 }
 
 class DashBoard(ttk.Frame):
-    def __init__(self, parent, on_generate, on_resolve, on_clear):
+    def __init__(self, parent, on_generate, on_load_unsolvable, on_resolve, on_clear):
         super().__init__(parent, padding=10)
 
         self.__on_generate = on_generate
+        self.__on_load_unsolvable = on_load_unsolvable
         self.__on_resolve = on_resolve
         self.__on_clear = on_clear
 
@@ -101,6 +102,7 @@ class DashBoard(ttk.Frame):
         ttk.Radiobutton(section, text="Manual", value=GenerationMethod.MANUAL.value, variable=self.__generation_method).grid(row=2, column=1, sticky="w", pady=(8, 0))
 
         ttk.Button(section, text="Generate", command=self.__generate_clicked).grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        ttk.Button(section, text="Load maze without solution", command=self.__on_load_unsolvable).grid(row=4, column=0, columnspan=2, sticky="ew", pady=(5, 0))
         
         section.columnconfigure(1, weight=1)
 
@@ -212,7 +214,7 @@ class App:
         self.__solver = None
         self.__resolved_with = None
 
-        self.__dashboard = DashBoard(self.__root, self.__generate, self.__resolve, self.__clear_clicked)
+        self.__dashboard = DashBoard(self.__root, self.__generate, self.__load_unsolvable, self.__resolve, self.__clear_clicked)
         self.__view = MazeView(self.__root)
 
         self.__dashboard.pack(side="left", fill="y")
@@ -228,14 +230,23 @@ class App:
     def __generate(self, rows, cols, method):
         self.__clear()
         if method == GenerationMethod.RANDOM:
-            self.__maze = Labyrinthe(generate_maze(rows, cols))
-            self.__solver = Solver(self.__maze)
-            self.__resolved_with = None
-            self.__view.draw(self.__maze)
-            self.__dashboard.log(f"Maze generated ({self.__maze.get_rows()}x{self.__maze.get_cols()})")
+            maze = Labyrinthe(generate_maze(rows, cols))
+            self.__set_maze(maze, f"Maze generated ({maze.get_rows()}x{maze.get_cols()})")
         elif method == GenerationMethod.MANUAL:
             pass
         self.__refresh_dashboard()
+
+    def __load_unsolvable(self):
+        self.__clear()
+        self.__set_maze(Labyrinthe(maze_without_solution()), "Loaded maze without solution")
+        self.__refresh_dashboard()
+
+    def __set_maze(self, maze, message):
+        self.__maze = maze
+        self.__solver = Solver(self.__maze)
+        self.__resolved_with = None
+        self.__view.draw(self.__maze)
+        self.__dashboard.log(message)
 
     def __resolve(self, method):
         if self.__maze is None or self.__resolved_with is not None:
