@@ -184,9 +184,9 @@ class MazeView:
         width = self.canvas.winfo_width()
         height = self.canvas.winfo_height()
 
-        size = min(width // self.__cols, height // self.__rows)
-        offset_x = (width - size * self.__cols) // 2
-        offset_y = (height - size * self.__rows) // 2
+        size = min(width / self.__cols, height / self.__rows)
+        offset_x = (width - size * self.__cols) / 2
+        offset_y = (height - size * self.__rows) / 2
 
         for i in range(self.__rows):
             for j in range(self.__cols):
