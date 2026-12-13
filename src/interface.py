@@ -230,26 +230,27 @@ class App:
         self.__refresh_dashboard()
 
     def __resolve(self, method):
-        
         if self.__maze is None or self.__resolved_with is not None:
             return
+        algorithms = {
+            ResolveMethod.DFS: ("DFS", self.__solver.dfs),
+            ResolveMethod.BFS: ("BFS", self.__solver.bfs),
+            ResolveMethod.A_STAR: ("A*", self.__solver.a),
+        }
+        name, algorithm = algorithms[method]
+
+        self.__dashboard.update_stats("algo", name)
+        self.__dashboard.update_stats("status", "Running")
+        self.__root.update_idletasks()
+
         result_from_solver = {}
-        if method == ResolveMethod.DFS:
-            self.__dashboard.update_stats("algo","DFS")
-            self.__dashboard.update_stats("status","Running")
-            self.__root.update_idletasks()
-            self.__solver.dfs(result_from_solver)
-            
-        elif method == ResolveMethod.BFS:
-            self.__solver.bfs(result_from_solver)
-        elif method == ResolveMethod.A_STAR:
-            self.__solver.a(result_from_solver)
-            
+        algorithm(result_from_solver)
+
         found = result_from_solver["found"]
         self.__dashboard.update_stats("status", "Path found" if found else "No solution")
-        self.__dashboard.update_stats("time",result_from_solver["time"])
-        self.__dashboard.update_stats("length",result_from_solver["length"])
-        self.__dashboard.update_stats("explored",result_from_solver["explored"])
+        self.__dashboard.update_stats("time", f"{result_from_solver['time'] * 1000:.3f} ms")
+        self.__dashboard.update_stats("length", f"{result_from_solver['length']} cells" if found else "—")
+        self.__dashboard.update_stats("explored", f"{result_from_solver['explored']} cells")
 
         self.__resolved_with = method
         self.__refresh_dashboard()
